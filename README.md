@@ -9,7 +9,7 @@ An immersive, retro-futuristic narrative puzzle game built entirely with **Vanil
 This project was developed as a technical and narrative experiment to demonstrate the ability to translate complex abstract rules (decision trees, state management, and progression locks) into an interactive, zero-dependency front-end web application.
 
 ## 🎮 Live Demo
-**[Play the Game Online Here]  https://js25040304.github.io/hailan-station/hailan_mn_delta.html**
+**[Play the Game Online Here]  https://js25040304-ship-it.github.io/hailan-station/hailan_mn_delta.html**
 
 *(Note: Best experienced on a desktop browser. Please turn on your audio for the full immersive experience.)*
 
@@ -53,4 +53,4 @@ Because this project is a zero-dependency static file, no build tools or package
 
 1. Clone this repository:
    ```bash
-   git clone [https://github.com/js25040304/hailan-station.git](https://github.com/js25040304/hailan-station.git)
+   git clone [https://js25040304-ship-it.github.io/hailan-station/hailan_mn_delta.html](https://js25040304-ship-it.github.io/hailan-station/hailan_mn_delta.html)
