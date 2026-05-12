@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>MN-Δ Audit Terminal — Station 7</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Courier+Prime:ital@0;1&display=swap');
+
+:root {
+  --green: #00ff88;
+  --green-dim: #00aa55;
+  --green-dark: #003322;
+  --amber: #ffaa00;
+  --red: #ff3344;
+  --red-dim: #aa2233;
+  --bg: #050f08;
+  --bg2: #0a1a10;
+  --bg3: #0f2418;
+  --border: #1a3a22;
+  --text: #c8ffd8;
+  --text-dim: #5a8a6a;
+  --text-muted: #2a5a3a;
+  --scanline: rgba(0,255,100,0.03);
+  --glow: 0 0 8px rgba(0,255,100,0.3);
+  --glow-strong: 0 0 16px rgba(0,255,100,0.5);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  min-height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--scanline) 2px, var(--scanline) 4px);
+  pointer-events: none;
+  z-index: 9999;
+  animation: scanroll 8s linear infinite;
+}
+
+@keyframes scanroll {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 100px; }
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.7) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* LOGIN SCREEN */
+#login-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  z-index: 1000;
+}
+
+.login-box {
+  border: 1px solid var(--green-dim);
+  padding: 40px 60px;
+  text-align: center;
+  box-shadow: var(--glow);
+  background: var(--bg2);
+  max-width: 480px;
+  width: 90%;
+}
+
+.login-logo {
+  font-family: 'VT323', monospace;
+  font-size: 52px;
+  color: var(--green);
+  text-shadow: var(--glow-strong);
+  letter-spacing: 8px;
+  margin-bottom: 4px;
+}
+
+.login-sub {
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 4px;
+  margin-bottom: 32px;
+  text-transform: uppercase;
+}
+
+.login-field {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.login-field label {
+  display: block;
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.login-field input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  padding: 8px 12px;
+  outline: none;
+  box-shadow: inset 0 0 8px rgba(0,255,100,0.1);
+}
+
+.login-field input:focus { border-color: var(--green); box-shadow: var(--glow); }
+
+.login-btn {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  padding: 10px;
+  cursor: pointer;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+
+.login-btn:hover { background: var(--green); color: var(--bg); box-shadow: var(--glow-strong); }
+
+.login-warning {
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid var(--amber);
+  background: rgba(255,170,0,0.05);
+  color: var(--amber);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.blink { animation: blink 1s step-end infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* MAIN DASHBOARD */
+#dashboard {
+  display: none;
+  height: 100vh;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  flex-shrink: 0;
+}
+
+.topbar-title {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: var(--green);
+  letter-spacing: 3px;
+}
+
+.topbar-info { color: var(--text-dim); font-size: 11px; display: flex; gap: 24px; }
+.topbar-info span { display: flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse 2s ease-in-out infinite; }
+.dot.on { background: var(--green); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.main-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr 200px;
+  flex: 1;
+  overflow: hidden;
+  gap: 0;
+}
+
+/* LEFT: CHECKLIST */
+.sidebar-left {
+  border-right: 1px solid var(--border);
+  background: var(--bg2);
+  overflow-y: auto;
+  padding: 0;
+}
+
+.panel-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--bg3);
+}
+
+.checklist { padding: 12px; }
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.check-item:hover .check-label { color: var(--green); }
+
+.check-box {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--green-dim);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  font-size: 10px;
+  color: var(--green);
+}
+
+.check-box.done { background: var(--green-dark); color: var(--green); }
+
+.check-label {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.check-label.done { color: var(--text-muted); text-decoration: line-through; }
+
+/* TIMELINE */
+.timeline-bar {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+
+.timeline-label { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 8px; text-transform: uppercase; }
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+
+.day-btn {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  padding: 4px 2px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+
+.day-btn:hover { border-color: var(--green-dim); color: var(--text); }
+.day-btn.active { border-color: var(--green); color: var(--green); background: var(--green-dark); box-shadow: var(--glow); }
+.day-btn.corrupted { color: var(--red-dim); border-color: var(--red-dim); }
+.day-btn.locked { opacity: 0.3; cursor: not-allowed; }
+.day-btn.completed { border-color: var(--green-dim); color: var(--green-dim); }
+
+/* CENTER: VIEWER */
+.viewer {
+  overflow-y: auto;
+  padding: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer-header {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.file-path {
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.viewer-content {
+  padding: 24px;
+  flex: 1;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.viewer-content h2 {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: var(--green);
+  margin-bottom: 16px;
+  letter-spacing: 2px;
+}
+
+.viewer-content .meta {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.viewer-content p { margin-bottom: 12px; color: var(--text); }
+.viewer-content .redacted {
+  background: var(--text-muted);
+  color: transparent;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.3s;
+  user-select: none;
+}
+.viewer-content .redacted:hover { background: var(--green-dim); }
+.viewer-content .redacted.revealed { background: transparent; color: var(--amber); }
+
+.viewer-content .glitch-text {
+  color: var(--red);
+  font-style: italic;
+  animation: textglitch 3s infinite;
+}
+
+@keyframes textglitch {
+  0%,95%,100% { opacity:1; transform:none; }
+  96% { opacity:0.6; transform: skewX(2deg); color: var(--amber); }
+  97% { opacity:1; transform:none; }
+  98% { opacity:0.8; transform: skewX(-1deg); }
+}
+
+.audio-player {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  padding: 14px;
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.play-btn {
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 2px;
+}
+
+.play-btn:hover { background: var(--green-dark); box-shadow: var(--glow); }
+.play-btn.playing { border-color: var(--amber); color: var(--amber); }
+
+.audio-track { flex: 1; }
+.audio-label { font-size: 11px; color: var(--text-dim); margin-bottom: 6px; }
+.audio-bar { height: 4px; background: var(--border); position: relative; }
+.audio-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.1s; }
+.audio-secret { font-size: 10px; color: var(--text-muted); margin-top: 6px; opacity: 0; transition: opacity 1s; }
+.audio-secret.show { opacity: 1; color: var(--red); }
+
+/* PUZZLE ELEMENTS */
+.puzzle-box {
+  background: var(--bg3);
+  border: 1px solid var(--amber);
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.puzzle-box .puzzle-title {
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.choice-btn {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: left;
+  margin-bottom: 6px;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+}
+
+.choice-btn:hover { border-color: var(--green-dim); color: var(--text); }
+.choice-btn.correct { border-color: var(--green); color: var(--green); background: var(--green-dark); }
+.choice-btn.wrong { border-color: var(--red-dim); color: var(--red-dim); }
+
+.tag-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tag-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  padding: 6px 10px;
+  outline: none;
+}
+
+.tag-input::placeholder { color: var(--text-muted); }
+
+.submit-btn {
+  background: transparent;
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  padding: 6px 16px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: all 0.2s;
+}
+
+.submit-btn:hover { background: var(--green-dark); box-shadow: var(--glow); }
+
+.result-msg {
+  margin-top: 10px;
+  font-size: 12px;
+  padding: 8px;
+  display: none;
+}
+
+.result-msg.ok { display: block; color: var(--green); border: 1px solid var(--green-dim); background: var(--green-dark); }
+.result-msg.err { display: block; color: var(--red); border: 1px solid var(--red-dim); }
+
+/* DROPDOWN PUZZLE */
+select.puzzle-select {
+  background: var(--bg);
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  padding: 6px 10px;
+  outline: none;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* REPAIR EFFECT */
+.glitch-block {
+  display: inline-block;
+  background: var(--border);
+  color: transparent;
+  padding: 2px 4px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.5s;
+  user-select: none;
+  border-radius: 2px;
+}
+.glitch-block:hover { background: var(--green-dim); color: var(--bg); }
+.glitch-block.repaired { background: transparent; color: var(--amber); cursor: default; }
+
+/* PERSON CARDS */
+.person-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.person-card {
+  border: 1px solid var(--border);
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg2);
+}
+
+.person-card:hover { border-color: var(--green-dim); }
+.person-card.selected { border-color: var(--green); background: var(--green-dark); box-shadow: var(--glow); }
+
+.person-card .p-name { color: var(--green); font-size: 13px; margin-bottom: 4px; }
+.person-card .p-role { color: var(--text-dim); font-size: 10px; letter-spacing: 1px; }
+
+/* RIGHT SIDEBAR */
+.sidebar-right {
+  border-left: 1px solid var(--border);
+  background: var(--bg2);
+  overflow-y: auto;
+}
+
+.progress-section { padding: 12px; border-bottom: 1px solid var(--border); }
+.progress-title { font-size: 10px; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 10px; }
+.progress-bar-wrap { margin-bottom: 8px; }
+.progress-bar-label { font-size: 10px; color: var(--text-dim); margin-bottom: 4px; display: flex; justify-content: space-between; }
+.progress-bar { height: 4px; background: var(--border); }
+.progress-fill { height: 100%; background: var(--green); transition: width 0.5s; }
+
+.legend { padding: 12px; }
+.legend-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend-text { font-size: 10px; color: var(--text-dim); line-height: 1.4; }
+.legend-name { color: var(--text); font-size: 11px; }
+
+.status-log { padding: 12px; }
+.log-entry { font-size: 10px; color: var(--text-muted); margin-bottom: 6px; padding-left: 10px; border-left: 1px solid var(--border); line-height: 1.5; }
+.log-entry.new { color: var(--text-dim); border-color: var(--green-dim); }
+
+/* TERMINAL INPUT */
+.terminal-bar {
+  border-top: 1px solid var(--border);
+  background: var(--bg2);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.terminal-prompt { color: var(--green); font-size: 14px; }
+
+.terminal-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--green);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  caret-color: var(--green);
+}
+
+/* FINAL SCREEN */
+#final-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 2000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.final-report {
+  border: 1px solid var(--green-dim);
+  max-width: 600px;
+  width: 100%;
+  background: var(--bg2);
+}
+
+.final-header {
+  background: var(--bg3);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  color: var(--green);
+  letter-spacing: 3px;
+}
+
+.final-body { padding: 24px; line-height: 2; font-size: 13px; }
+.final-body .line { margin-bottom: 6px; }
+.final-body .success { color: var(--green); }
+.final-body .label { color: var(--text-dim); }
+
+.final-send-btn {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-family: 'VT323', monospace;
+  font-size: 24px;
+  padding: 16px;
+  cursor: pointer;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  margin-top: 24px;
+  transition: all 0.3s;
+}
+.final-send-btn:hover { background: var(--red); color: var(--bg); box-shadow: 0 0 20px rgba(255,50,50,0.5); }
+
+.yue-yao-msg {
+  margin-top: 20px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  line-height: 1.8;
+}
+
+/* GLITCH OVERLAY */
+#glitch-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 3000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.glitch-anim {
+  font-family: 'VT323', monospace;
+  font-size: 48px;
+  color: var(--red);
+  animation: glitchbig 0.5s steps(2) infinite;
+  text-shadow: 2px 0 var(--amber), -2px 0 var(--green);
+}
+
+@keyframes glitchbig {
+  0% { clip-path: inset(0 0 80% 0); transform: translate(-3px,0); }
+  20% { clip-path: inset(30% 0 40% 0); transform: translate(3px,0); }
+  40% { clip-path: inset(60% 0 10% 0); transform: translate(-3px,0); }
+  60% { clip-path: inset(10% 0 60% 0); transform: translate(3px,0); }
+  80% { clip-path: inset(80% 0 0% 0); transform: translate(-3px,0); }
+  100% { clip-path: inset(40% 0 30% 0); transform: translate(0,0); }
+}
+
+/* NOTIFY */
+.notify {
+  position: fixed;
+  top: 50px;
+  right: 20px;
+  background: var(--bg3);
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  font-size: 12px;
+  padding: 10px 16px;
+  z-index: 5000;
+  max-width: 280px;
+  line-height: 1.5;
+  transform: translateX(120%);
+  transition: transform 0.3s;
+}
+.notify.show { transform: translateX(0); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); }
+::-webkit-scrollbar-thumb:hover { background: var(--green-dim); }
+
+.viewer-content .separator { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">MN-Δ</div>
+    <div class="login-sub">海澜生物科技 · 审计终端 v3.1.2</div>
+    <div class="login-field">
+      <label>工号 / Auditor ID</label>
+      <input type="text" id="login-id" value="Auditor_492" />
+    </div>
+    <div class="login-field">
+      <label>密码 / Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" />
+    </div>
+    <button class="login-btn" onclick="doLogin()">LOGIN <span class="blink">_</span></button>
+    <div class="login-warning">
+      ⚠ 警告：该站点（Station 7）已离线 22 天。<br>
+      当前连接为本地缓存镜像。部分数据已损坏。<br>
+      请优先回收核心算法数据。
+    </div>
+  </div>
+</div>
+
+<!-- GLITCH -->
+<div id="glitch-overlay">
+  <div class="glitch-anim">ERROR_48D</div>
+</div>
+
+<!-- NOTIFY -->
+<div class="notify" id="notify"></div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-title">MN-Δ AUDIT TERMINAL // STATION 7</div>
+    <div class="topbar-info">
+      <span><div class="dot"></div> OFFLINE — LOCAL CACHE</span>
+      <span id="clock">--:--:--</span>
+      <span>AUDITOR: <span style="color:var(--green)">Auditor_492</span></span>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- LEFT -->
+    <div class="sidebar-left">
+      <div class="panel-header">// 事故责任认定书</div>
+      <div class="checklist">
+        <div class="check-item" onclick="goDay(0)">
+          <div class="check-box" id="chk-0">□</div>
+          <div class="check-label" id="lbl-0">确认项目资产完整性</div>
+        </div>
+        <div class="check-item" onclick="goDay(12)">
+          <div class="check-box" id="chk-1">□</div>
+          <div class="check-label" id="lbl-1">查明日志丢失事件</div>
+        </div>
+        <div class="check-item" onclick="goDay(9)">
+          <div class="check-box" id="chk-2">□</div>
+          <div class="check-label" id="lbl-2">标记第一次违规操作时间点</div>
+        </div>
+        <div class="check-item" onclick="goDay(14)">
+          <div class="check-box" id="chk-3">□</div>
+          <div class="check-label" id="lbl-3">查明工程师(ENG_04)死因</div>
+        </div>
+        <div class="check-item" onclick="goDay(17)">
+          <div class="check-box" id="chk-4">□</div>
+          <div class="check-label" id="lbl-4">确认实习生(SA_909)责任</div>
+        </div>
+        <div class="check-item" onclick="goDay(15)">
+          <div class="check-box" id="chk-5">□</div>
+          <div class="check-label" id="lbl-5">查明主任(Lin Lan)死因</div>
+        </div>
+        <div class="check-item" onclick="goDay(20)">
+          <div class="check-box" id="chk-6">□</div>
+          <div class="check-label" id="lbl-6">评估实验体(SUB-07)数据价值</div>
+        </div>
+      </div>
+
+      <div class="timeline-bar">
+        <div class="timeline-label">// 时间轴 Day 0–20</div>
+        <div class="day-grid" id="day-grid"></div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="viewer">
+      <div class="viewer-header">
+        <div class="file-path" id="file-path">MNΔ://station7/cache/</div>
+        <div style="font-size:10px;color:var(--text-muted)">READ-ONLY · MIRROR</div>
+      </div>
+      <div class="viewer-content" id="viewer"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="sidebar-right">
+      <div class="panel-header">// 进度</div>
+      <div class="progress-section">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-label"><span>审计完成度</span><span id="pct">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+        </div>
+        <div class="progress-bar-wrap" style="margin-top:12px">
+          <div class="progress-bar-label"><span style="color:var(--red)">系统崩溃度 (CORRUPTION)</span><span id="corr-pct" style="color:var(--red)">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="corr-fill" style="width:0%; background:var(--red); box-shadow: 0 0 8px rgba(255,0,0,0.5);"></div></div>
+        </div>
+      </div>
+      <div class="panel-header">// 人员档案</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#00ff88"></div><div><div class="legend-name">林澜 · Lin Lan</div><div class="legend-text">项目主任 · 41岁</div></div></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00aaff"></div><div><div class="legend-name">周栖 · Zhou Qi</div><div class="legend-text">伦理监督官 · 35岁</div></div></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ffaa00"></div><div><div class="legend-name">江弦 · Jiang Xian</div><div class="legend-text">系统工程师 · 29岁</div></div></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff88cc"></div><div><div class="legend-name">陆晴 · Lu Qing</div><div class="legend-text">临床医师 · 32岁</div></div></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#cc88ff"></div><div><div class="legend-name">沈岸 · Shen An</div><div class="legend-text">实习生 · 23岁</div></div></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff4455"></div><div><div class="legend-name">岳遥 · Yue Yao</div><div class="legend-text">受试者 · 27岁</div></div></div>
+      </div>
+      <div class="panel-header">// 系统日志</div>
+      <div class="status-log" id="status-log">
+        <div class="log-entry">[SYSTEM] 连接本地缓存…</div>
+        <div class="log-entry">[WARN] 22天离线记录</div>
+        <div class="log-entry">[INFO] 6名用户档案已加载</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal-bar">
+    <div class="terminal-prompt">Auditor_492 &gt;</div>
+    <input class="terminal-input" id="terminal-input" placeholder="输入指令… (输入 HELP 查看帮助)" onkeydown="handleCmd(event)" />
+  </div>
+</div>
+
+<!-- FINAL SCREEN -->
+<div id="final-screen">
+  <div class="final-report">
+    <div class="final-header">MN-Δ PROJECT FINAL STATUS REPORT</div>
+    <div class="final-body">
+      <div class="line"><span class="label">项目代号：</span>MN-Δ · MEMORY NEXUS DELTA</div>
+      <div class="line"><span class="label">站点：</span>Station 7 · 海澜研究站</div>
+      <div class="line"><span class="label">人员状态：</span><span class="glitch-text">全员生命体征消失</span></div>
+      <hr class="separator">
+      <div class="line success">Memory Integration：100%</div>
+      <div class="line success">Personality Convergence：100%</div>
+      <div class="line success">Identity Override：COMPLETE</div>
+      <div class="line success">Target Reconstruction：SUCCESSFUL</div>
+      <hr class="separator">
+      <div class="line">Subject_07 已成功重构目标对象。</div>
+      <div class="line" style="color:var(--amber)">结论：项目具备极高商业价值，建议<strong>量产</strong>。</div>
+    </div>
+  </div>
+  <div class="yue-yao-msg">
+    "如果有人找到这份记录，请告诉世界：<br>
+    我本来叫——岳遥。"
+  </div>
+  <button class="final-send-btn" onclick="sendAndQuit()">发送报告并下班</button>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  currentDay: null,
+  completed: new Set(),
+  unlockedDays: new Set([0]),
+  corruption: 0,
+  checks: [false,false,false,false,false,false,false],
+  audioPlaying: {},
+  audioTimers: {},
+  loggedIn: false,
+  cmdHistory: [],
+  cmdIdx: -1,
+  repaired: false,
+  accused: false,
+  authDone: false,
+  decryptMail: false,
+  decryptChat: false,
+  decryptGate: false,
+  revealed: false,
+  upgraded: false,
+};
+
+// ─── AUDIO ENGINE ─────────────────────────────────────────────────────────────
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let droneOsc = null;
+let droneGain = null;
+
+function initAudio() {
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  
+  // Background Drone
+  if (!droneOsc) {
+    droneOsc = audioCtx.createOscillator();
+    droneOsc.type = 'sine';
+    droneOsc.frequency.value = 55; // Low hum
+    
+    droneGain = audioCtx.createGain();
+    droneGain.gain.value = 0.05;
+    
+    droneOsc.connect(droneGain);
+    droneGain.connect(audioCtx.destination);
+    droneOsc.start();
+  }
+}
+
+function playSound(type) {
+  if(audioCtx.state === 'suspended') return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  
+  const now = audioCtx.currentTime;
+  
+  if (type === 'type') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(400 + Math.random()*200, now);
+    osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+    gain.gain.setValueAtTime(0.02, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  } else if (type === 'error') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(100, now);
+    osc.frequency.linearRampToValueAtTime(50, now + 0.2);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.2);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if (type === 'success') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, now);
+    osc.frequency.setValueAtTime(800, now + 0.1);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.3);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  } else if (type === 'glitch') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(100 + Math.random()*500, now);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+    if(e.key.length === 1 || e.key === 'Backspace') playSound('type');
+});
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function notify(msg, dur=3000) {
+  const el = document.getElementById('notify');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+function addLog(msg, isNew=true) {
+  const log = document.getElementById('status-log');
+  const div = document.createElement('div');
+  div.className = 'log-entry' + (isNew ? ' new' : '');
+  div.textContent = msg;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateProgress() {
+  const done = state.checks.filter(Boolean).length;
+  const total = state.checks.length;
+  const pct = Math.round(done/total*100);
+  document.getElementById('pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  state.checks.forEach((v,i) => {
+    document.getElementById('chk-'+i).textContent = v ? '✓' : '□';
+    document.getElementById('chk-'+i).className = 'check-box' + (v ? ' done' : '');
+    document.getElementById('lbl-'+i).className = 'check-label' + (v ? ' done' : '');
+  });
+  if (pct === 100) setTimeout(showFinal, 1500);
+}
+
+function glitchFlash(cb) {
+  const el = document.getElementById('glitch-overlay');
+  el.style.display = 'flex';
+  setTimeout(() => { el.style.display = 'none'; if(cb) cb(); }, 600);
+}
+
+function tick() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('zh-CN',{hour12:false});
+}
+
+function unlockDay(d) {
+    if (!state.unlockedDays.has(d)) {
+        state.unlockedDays.add(d);
+        const btn = document.getElementById('day-'+d);
+        if (btn) btn.classList.remove('locked');
+        addLog(`[SYSTEM] 权限解锁：Day ${d} 日志可访问`);
+        playSound('success');
+    }
+}
+
+function readLog(curr, next) {
+    playSound('success');
+    unlockDay(next);
+    goDay(next);
+}
+
+function addCorruption(amount) {
+  state.corruption = Math.min(100, state.corruption + amount);
+  document.getElementById('corr-pct').textContent = state.corruption + '%';
+  document.getElementById('corr-fill').style.width = state.corruption + '%';
+  playSound('error');
+  glitchFlash();
+  
+  if (state.corruption >= 100) {
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('glitch-overlay').style.display = 'flex';
+    document.querySelector('.glitch-anim').textContent = 'SYSTEM LOCKOUT';
+    setTimeout(() => {
+        location.reload();
+    }, 3000);
+  }
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────────
+function doLogin() {
+  const id = document.getElementById('login-id').value;
+  if (!id) { notify('请输入工号'); playSound('error'); return; }
+  initAudio();
+  playSound('success');
+  glitchFlash(() => {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'flex';
+    buildDayGrid();
+    goDay(0);
+    addLog('[AUTH] 用户 ' + id + ' 登录成功');
+    tick();
+    setInterval(tick, 1000);
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('login-screen').style.display !== 'none') {
+    if (e.key === 'Enter') doLogin();
+  }
+});
+
+// ─── DAY GRID ─────────────────────────────────────────────────────────────────
+function buildDayGrid() {
+  const grid = document.getElementById('day-grid');
+  grid.innerHTML = '';
+  for (let d = 0; d <= 20; d++) {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn' + (d === 12 ? ' corrupted' : '');
+    if (!state.unlockedDays.has(d)) btn.classList.add('locked');
+    btn.id = 'day-' + d;
+    btn.textContent = d;
+    btn.onclick = () => {
+        if (!state.unlockedDays.has(d)) {
+            notify("访问被拒绝：依赖的日志未解密", 2000);
+            playSound('error');
+            return;
+        }
+        goDay(d);
+    };
+    if (state.completed.has(d)) btn.classList.add('completed');
+    grid.appendChild(btn);
+  }
+}
+
+function setActiveDay(d) {
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('day-' + d);
+  if (btn) btn.classList.add('active');
+  state.currentDay = d;
+}
+
+// ─── VIEWER ───────────────────────────────────────────────────────────────────
+function setViewer(path, html) {
+  document.getElementById('file-path').textContent = 'MNΔ://station7/cache/' + path;
+  document.getElementById('viewer').innerHTML = html;
+}
+
+// ─── DAY CONTENT ─────────────────────────────────────────────────────────────
+function goDay(d) {
+  setActiveDay(d);
+  state.completed.add(d);
+  document.getElementById('day-'+d).classList.add('completed');
+  const days = {
+    0: day0, 1: day1, 2: day2, 3: day3, 4: day4, 5: day5,
+    6: day6, 7: day7, 8: day8, 9: day9, 10: day10, 11: day11,
+    12: day12, 13: day13, 14: day14, 15: day15, 16: day16,
+    17: day17, 18: day18, 19: day19, 20: day20,
+  };
+  if (days[d]) days[d]();
+  else setViewer('day_'+d+'/index.log', `<h2>Day ${d}</h2><p style="color:var(--text-muted)">暂无数据。</p>`);
+}
+
+function day0() {
+  setViewer('day_00/ARRIVAL.log', `
+    <h2>Day 0 — 入站记录</h2>
+    <div class="meta">2033.09.01 // 系统日志 // 六人到达海澜研究站</div>
+    <p>设备校准完成。宿舍分配完毕。全员顺利报到。</p>
+    <p>主任 <strong style="color:#00ff88">林澜</strong> 带领大家熟悉研究站设施。她看起来忙碌，却能感受到某种微妙的紧张感——这轮实验难度远超以往。</p>
+    <p><strong style="color:#00aaff">周栖</strong> 认真审查实验协议，逐条询问岳遥是否了解退出机制。温柔，没有冲突。</p>
+    <p><strong style="color:#ffaa00">江弦</strong> 蹲在仪器旁调参数，全程不参与聊天。第一句话："Wi-Fi 信号不好，会影响同步。"</p>
+    <p><strong style="color:#ff88cc">陆晴</strong> 帮志愿者量血压，对大家都很暖。她是团队里最自然的"缓冲剂"。</p>
+    <p><strong style="color:#cc88ff">沈岸</strong> 有些拘谨，手里抱着一些旧物——照片、笔记、U盘。别人只觉得这是家人的遗物，很正常。</p>
+    <p><strong style="color:#ff4455">岳遥</strong> 略微紧张。跟陆晴建立起"医生-病人"的第一层信任。</p>
+    <hr class="separator">
+    <div class="puzzle-box">
+      <div class="puzzle-title">📋 任务 — 确认全体员工到岗情况</div>
+      <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">请将人员与职位对应。选择正确配对：</p>
+      <select class="puzzle-select" id="match-select">
+        <option value="">— 选择 —</option>
+        <option value="a">林澜 = 实验受试者</option>
+        <option value="b">岳遥 = 受试者 · 军人背景 · PTSD治疗</option>
+        <option value="c">沈岸 = 系统工程师</option>
+        <option value="d">江弦 = 伦理监督官</option>
+      </select>
+      <button class="submit-btn" onclick="checkMatch()">CONFIRM</button>
+      <div class="result-msg" id="match-result"></div>
+    </div>
+  `);
+}
+
+function checkMatch() {
+  const v = document.getElementById('match-select').value;
+  const r = document.getElementById('match-result');
+  if (v === 'b') {
+    r.className = 'result-msg ok';
+    r.textContent = '✓ 正确。岳遥：军人，因战友事故患PTSD，自愿参与MN-Δ试验。';
+    completeCheck(0);
+    addLog('[AUDIT] 资产完整性确认 — PASS');
+    playSound('success');
+    unlockDay(1);
+  } else {
+    r.className = 'result-msg err';
+    r.textContent = '✗ 配对错误。系统警告：错误评估资产可能导致违规记录。';
+    addCorruption(10);
+  }
+}
+
+function day1() {
+  setViewer('day_01/COLLECT.log', `
+    <h2>Day 1 — 初步采集</h2>
+    <div class="meta">2033.09.02 // MN-Δ第一次记忆采集 // 一切正常</div>
+    <p>林澜在控制室坐镇，语气专业，记录："受试者采集成功。"</p>
+    <p>周栖提醒大家留意志愿者心理反应，规范流程。</p>
+    <p>江弦盯着仪表，喃喃："延迟比预想的小……不错。"</p>
+    <p>陆晴全程握着岳遥的手让他别紧张——<span style="color:var(--text-dim);font-size:11px">（后期安全依附伏笔）</span></p>
+    <p>沈岸在旁观看，偷偷注意仪器接入点，但无任何异常动作。</p>
+    <p>岳遥："只觉得像做了个深呼吸一样。"</p>
+    <div style="color:var(--text-muted);font-size:11px;margin-top:20px;border-left:2px solid var(--border);padding-left:12px;">这一整天毫无怪异。</div>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(1, 2)">标记为已阅 (UNLOCK DAY 2)</button>
+  `);
+}
+
+function day2() {
+  setViewer('day_02/ROUTINE.log', `
+    <h2>Day 2 — 正常人性的小互动</h2>
+    <div class="meta">2033.09.03 // 团队磨合期</div>
+    <p>林澜对江弦："参数可以再压一压。"她的"追效率"埋下理念冲突种子。</p>
+    <p>周栖午餐时问："昨天有没有做梦？"习惯性评估——后面梦境会变成危险信号。</p>
+    <p>江弦：吃饭不离设备。习惯把汤匙敲一下碗沿。<span class="glitch-text">（⚠ 可能是干扰线索）</span></p>
+    <p>陆晴借给周栖外套："山里晚上会冷。"</p>
+    <p>沈岸午休时翻姐姐遗物，里面有一句诗：<span class="redacted" onclick="this.classList.add('revealed')">天会变冷，要记得带伞。</span><br><span style="font-size:10px;color:var(--text-muted)">（点击查看）</span></p>
+    <p>岳遥吃得少，说"有点累"——非异常，是正常采集副作用。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(2, 3)">标记为已阅 (UNLOCK DAY 3)</button>
+  `);
+}
+
+function day3() {
+  setViewer('day_03/INCIDENT_0.log', `
+    <h2>Day 3 — 植入发生（无症状）</h2>
+    <div class="meta">2033.09.04 // 凌晨 02:17 // 未授权操作</div>
+    <p><strong style="color:#cc88ff">沈岸</strong>：半夜偷偷把姐姐的记忆片段接入系统，输入错误命令，系统报错。他吓坏了，把U盘拔掉。</p>
+    <p style="color:var(--amber)">他以为"什么都没发生"。</p>
+    <p>污染不是瞬间显现，而是像病毒一样缓慢扩散。</p>
+    <p><strong style="color:#ffaa00">江弦</strong>：第二天看到 Error 47-B，只觉得是接口抖动，把日志标记为 No Critical。</p>
+    <div style="color:var(--text-muted);font-size:11px;margin-top:16px;padding:10px;border:1px solid var(--border);">
+      其他四人完全不知道事情发生过。
+    </div>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(3, 4)">标记为已阅 (UNLOCK DAY 4)</button>
+  `);
+}
+
+function day4() {
+  setViewer('day_04/QUIET.log', `
+    <h2>Day 4 — 仍然没有大异常</h2>
+    <div class="meta">2033.09.05 // 一切可解释</div>
+    <p>岳遥午饭时轻轻搅了下汤——不是三圈，就是很普通地搅一下。</p>
+    <p style="color:var(--text-dim);font-size:11px;">可解释为：分心 / 无意识小动作 / 汤太烫 / 模仿江弦（干扰线索）</p>
+    <p>陆晴注意到了，但只当是"小动作"，甚至不写进日志。</p>
+    <p>林澜在会议上："我们必须争取拿到下一期经费。"</p>
+    <p>沈岸：观察岳遥是否"变得像姐姐"——但什么都没发生。他以为自己侥幸没做成坏事。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(4, 5)">标记为已阅 (UNLOCK DAY 5)</button>
+  `);
+}
+
+function day5() {
+  setViewer('day_05/ANOMALY_01.log', `
+    <h2>Day 5 — 首次真正异常（不明显）</h2>
+    <div class="meta">2033.09.06 // 受试者首次情绪细节异常</div>
+    <p>岳遥在日记写：<em style="color:var(--text)">"今天看到山的背光部分，突然想到一个……不知是谁的背影。"</em></p>
+    <p style="color:var(--text-dim);font-size:11px;">完全可解释为：联想想象 / 梦境残影 / 压力情绪漂移</p>
+    <p>陆晴感觉志愿者有点忧郁，安慰："你只是疲劳。"</p>
+    <p>林澜："继续试验，不要浪费时间。"</p>
+    <p>周栖记录：<span style="color:var(--amber)">"轻微自我叙述漂移，需关注。"</span></p>
+    <p>江弦：完全忽略——技术人员不懂心理。</p>
+    <p>沈岸：微微心慌，但强迫自己相信"这只是巧合"。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(5, 6)">标记为已阅 (UNLOCK DAY 6)</button>
+  `);
+}
+
+function day6() {
+  setViewer('day_06/HANDWRITING.log', `
+    <h2>Day 6 — 写字轻微倾斜</h2>
+    <div class="meta">2033.09.07 // 肌肉记忆开始渗透</div>
+    <p>岳遥写字开始轻度偏左。偏移程度不足以"让人觉得不正常"。</p>
+    <p>陆晴问："你是不是手抖？"</p>
+    <p>岳遥笑："可能太累了。"</p>
+    <p style="color:var(--text-muted);font-size:11px;margin-top:16px;">没人会怀疑人格污染。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(6, 7)">标记为已阅 (UNLOCK DAY 7)</button>
+  `);
+}
+
+function day7() {
+  setViewer('day_07/VOICE.log', `
+    <h2>Day 7 — 语气开始柔和</h2>
+    <div class="meta">2033.09.08 // 仍然合理</div>
+    <p>岳遥对陆晴说：<em style="color:var(--text)">"你今天比昨天看起来好一点。"</em></p>
+    <p style="color:var(--text-dim);font-size:11px;">这句话语气有点像姐姐，但内容太普通，世界上任何温柔的人都可能说。</p>
+    <p>陆晴只说："你比我还会观察。"</p>
+    <p>没有人认为这是异常。</p>
+    <p style="color:var(--amber);font-size:11px;margin-top:16px;">⚠ 只有玩家在故事末尾才会意识到：那是姐姐的语气。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(7, 8)">标记为已阅 (UNLOCK DAY 8)</button>
+  `);
+}
+
+function day8() {
+  setViewer('day_08/SHIFT.log', `
+    <h2>Day 8 — 情绪微妙变化</h2>
+    <div class="meta">2033.09.09 // 受试者"温柔化"</div>
+    <p>岳遥今天的表现非常平稳，甚至有点温柔：</p>
+    <p>• 说话更体贴<br>• 面对陆晴时显得有安全感<br>• 喜欢盯着窗外发呆<span style="color:var(--text-muted)">（姐姐生前的习惯）</span><br>• 写字倾斜更明显一点</p>
+    <p>所有人归因于：心理调节 / 医师照顾得好 / 长期压力缓解。</p>
+    <hr class="separator">
+    <p style="color:#cc88ff">沈岸没有害怕。他感到一种诡异的慰藉：<em>"她好像回来了。"</em></p>
+    <p style="color:var(--amber);font-size:11px;">这是"残酷天真"的第一个根。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(8, 9)">标记为已阅 (UNLOCK DAY 9)</button>
+  `);
+}
+
+function day9() {
+  setViewer('day_09/SOUP_INCIDENT.log', `
+    <h2>Day 9 — 那碗汤</h2>
+    <div class="meta">2033.09.10 // 情感错位第一阶段 // ⚠ 关键证据</div>
+    <p>午餐时：岳遥无意识地<strong style="color:var(--amber)"> 把汤搅了三圈</strong>。</p>
+    <p style="color:var(--text-dim);font-size:11px;">• 他随后喝得很自然 / 大家只会觉得"每个人都会这么搅汤"</p>
+    <p>只有沈岸僵住了。</p>
+    <p>陆晴随口笑："你终于学会搅一搅了，之前你总直接喝烫到自己。"</p>
+    <p>岳遥愣了 0.5 秒：<em>"……是吗？我之前不这样吗？"</em></p>
+    <p style="color:#cc88ff">沈岸在背后，眼眶湿了。不是恐惧，而是：<em>"她确实喜欢这样搅汤……"</em></p>
+    <hr class="separator">
+    <div class="puzzle-box">
+      <div class="puzzle-title">🔍 异常分析 — Day 9 监控录像</div>
+      <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">系统问题：岳遥搅汤的行为属于？</p>
+      <button class="choice-btn" onclick="soupChoice(this,'a')">A. 正常进食行为</button>
+      <button class="choice-btn" onclick="soupChoice(this,'b')">B. 刻板行为模式（需观察）</button>
+      <button class="choice-btn" onclick="soupChoice(this,'c')">C. 异常模仿 — 植入记忆反应</button>
+      <div class="result-msg" id="soup-result"></div>
+    </div>
+    <div class="puzzle-box" style="margin-top:12px;">
+      <div class="puzzle-title">📝 沈岸日记 — 标记可疑内容</div>
+      <p style="color:var(--text);font-size:12px;line-height:1.8;margin-bottom:12px;">"今天他搅汤的方式……跟她一模一样。我没有做错什么，对吗？ <span class="redacted" onclick="revealShen(this)" id="shen-secret">她回来了。我知道她回来了。</span>"</p>
+      <p style="font-size:10px;color:var(--text-muted)">（点击黑块解密）</p>
+      <div class="result-msg" id="tag-result"></div>
+    </div>
+  `);
+}
+
+function soupChoice(btn, v) {
+  document.querySelectorAll('#viewer .choice-btn').forEach(b => b.classList.remove('correct','wrong'));
+  if (v === 'c') {
+    btn.classList.add('correct');
+    document.getElementById('soup-result').className = 'result-msg ok';
+    document.getElementById('soup-result').textContent = '✓ 正确。该行为符合记忆植入后的无意识重现特征。';
+    playSound('success');
+  } else {
+    btn.classList.add('wrong');
+    document.getElementById('soup-result').className = 'result-msg err';
+    document.getElementById('soup-result').textContent = '✗ 重新分析。系统记录：审计偏离事实。';
+    addCorruption(10);
+  }
+}
+
+function revealShen(el) {
+  if (el.classList.contains('revealed')) return;
+  el.classList.add('revealed');
+  playSound('glitch');
+  setTimeout(() => {
+    const r = document.getElementById('tag-result');
+    r.className = 'result-msg ok';
+    r.textContent = '🔴 已标记："她回来了" → 实习生心理状态异常。违规植入动机确认。';
+    completeCheck(2);
+    playSound('success');
+    addLog('[AUDIT] 第一次违规操作时间点标记 — Day 3夜间');
+    unlockDay(10);
+  }, 500);
+}
+
+function day10() {
+  setViewer('day_10/MEMORY_BLEED.log', `
+    <h2>Day 10 — 记忆混合开始</h2>
+    <div class="meta">2033.09.11 // 受试者出现情绪混杂</div>
+    <p>岳遥在画本前停了 5 分钟。</p>
+    <p><em>"颜色很温柔，"他说，"像……谁喜欢的风格。"</em></p>
+    <p>陆晴："你认识画画的人？"</p>
+    <p>岳遥："……也许是梦。"</p>
+    <hr class="separator">
+    <p>沈岸站在角落里，偷偷录下他哼的旋律——</p>
+    <p style="color:var(--amber)">那旋律正是姐姐写过但未完成的曲段。</p>
+    <p style="color:var(--text-dim);font-size:11px;">录音里混着沈岸压抑不住的哭声：<br><em>"阿姐……你回来了，对不对。"</em></p>
+    <hr class="separator">
+    <p style="color:var(--text-muted)">沈岸开始失眠，在日记写：</p>
+    <p style="color:#cc88ff;font-style:italic;">"我是不是……真的改变了他？"</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(10, 11)">标记为已阅 (UNLOCK DAY 11)</button>
+  `);
+}
+
+function day11() {
+  setViewer('day_11/ANOMALY_02.log', `
+    <h2>Day 11 — 分享记忆错乱</h2>
+    <div class="meta">2033.09.12 // 第一次"非本人记忆"出现</div>
+    <p>岳遥向陆晴描述：<em>"小时候，我喜欢在阳台吹风……不对，我家没有阳台。奇怪。"</em></p>
+    <p>陆晴在医疗日志写：<span style="color:var(--amber)">"他可能在重组记忆？或做梦残留？"</span></p>
+    <p style="color:var(--text-dim);font-size:11px;">这个记录不会被任何人判断为"植入记忆"，因为太像人类正常幻想。</p>
+    <hr class="separator">
+    <p>沈岸在厨房看到岳遥下意识把头发往耳后抹。</p>
+    <p style="color:var(--text-dim);font-size:11px;">这是明显的姐姐动作——但对旁人来说只是一个普通小动作。</p>
+    <p>岳遥日记：<em style="color:var(--text)">"我想起一个风很大的阳台……但我家没有阳台。我是不是把电影记混了？"</em></p>
+    <hr class="separator">
+    <p>沈岸发现——岳遥写字越来越像姐姐的笔迹。</p>
+    <p style="color:#cc88ff">他不但没有阻止，甚至：小心收藏岳遥的字迹，拿出姐姐遗物笔记对比。</p>
+    <p style="color:var(--amber);font-style:italic;">在沈岸心里，那不是异常，而是奇迹。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(11, 12)">标记为已阅 (UNLOCK DAY 12)</button>
+  `);
+}
+
+function day12() {
+  setViewer('day_12/CORRUPTED.log', `
+    <h2>Day 12 — 日志缺失事件</h2>
+    <div class="meta" style="color:var(--red)">2033.09.13 // ⚠ 数据损坏 // 信任链第一次断裂</div>
+    <div class="glitch-text">ERR_8850 // CORRUPTION DETECTED // 48hr LOG MISSING</div>
+    <hr class="separator">
+    <p style="color:var(--text-muted)">以下为损坏文件片段：</p>
+    <p>
+      [02:14] <span class="glitch-block" onclick="repair1(this)">████████████████</span> 系统自检完成<br>
+      [02:31] 错误日志 <span class="glitch-block" onclick="repair2(this)">████████████</span> 覆盖<br>
+      [03:07] <span class="glitch-block" onclick="repair3(this)">████████████████████</span><br>
+      [03:15] 江弦标注：No Critical
+    </p>
+    <hr class="separator">
+    <div class="puzzle-box">
+      <div class="puzzle-title">🔊 音频修复 — ERR_8850.wav（双声道）</div>
+      <div class="audio-player">
+        <button class="play-btn" id="play-12" onclick="playAudio12(this)">▶ PLAY</button>
+        <div class="audio-track">
+          <div class="audio-label">左声道（江弦）</div>
+          <div class="audio-bar"><div class="audio-fill" id="fill-12"></div></div>
+          <div class="audio-secret" id="secret-12">右声道（极低音量）：<span style="color:var(--red)">沈岸："别被发现……别被发现……"</span></div>
+        </div>
+      </div>
+      <div class="result-msg" id="audio-result"></div>
+    </div>
+    <div class="puzzle-box" style="margin-top:12px;">
+      <div class="puzzle-title">📋 责任认定 — 日志丢失</div>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">导致 Day 12 日志丢失的主要责任人：</p>
+      <select class="puzzle-select" id="log-select">
+        <option value="">— 选择 —</option>
+        <option value="a">Lin Lan（主任）</option>
+        <option value="b">Jiang Xian（工程师）</option>
+        <option value="c">Shen An（实习生）</option>
+        <option value="d">Yue Yao（受试者）</option>
+      </select>
+      <button class="submit-btn" onclick="checkLog()">CONFIRM</button>
+      <div class="result-msg" id="log-result"></div>
+    </div>
+  `);
+}
+
+function repair1(el) { el.classList.add('repaired'); el.textContent = '服务器开始自动修复'; }
+function repair2(el) { el.classList.add('repaired'); el.textContent = '新数据被旧数据'; }
+function repair3(el) { el.classList.add('repaired'); el.textContent = '[沈岸低声] 别被发现——'; }
+
+function playAudio12(btn) {
+  if (btn.classList.contains('playing')) return;
+  btn.classList.add('playing');
+  btn.textContent = '▶ 播放中...';
+  const fill = document.getElementById('fill-12');
+  let w = 0;
+  const t = setInterval(() => {
+    w += 2;
+    fill.style.width = w + '%';
+    if (w >= 50) document.getElementById('secret-12').classList.add('show');
+    if (w >= 100) {
+      clearInterval(t);
+      btn.textContent = '▶ PLAY';
+      btn.classList.remove('playing');
+      const r = document.getElementById('audio-result');
+      r.className = 'result-msg ok';
+      r.textContent = '✓ 双声道解析完成。右声道确认：沈岸在系统崩溃期间曾进入服务器区域。';
+    }
+  }, 50);
+}
+
+function checkLog() {
+  const v = document.getElementById('log-select').value;
+  const r = document.getElementById('log-result');
+  if (v === 'c') {
+    r.className = 'result-msg ok';
+    r.textContent = '✓ 认定：Shen An 植入操作触发系统错误，间接导致自动修复覆盖48小时日志。';
+    completeCheck(1);
+    playSound('success');
+    addLog('[AUDIT] 日志缺失责任认定 → SA_909 (Shen An)');
+    unlockDay(13);
+  } else {
+    r.className = 'result-msg err';
+    r.textContent = '✗ 错误认定。系统崩溃度增加。';
+    addCorruption(15);
+  }
+}
+
+function day13() {
+  setViewer('day_13/PROJECTION.log', `
+    <h2>Day 13 — 情感投射/依附混淆</h2>
+    <div class="meta">2033.09.14 // 中期转折</div>
+    <p>岳遥对陆晴说：<em>"蓝色很适合你……她也喜欢蓝色。"</em></p>
+    <p>陆晴："谁？"</p>
+    <p>岳遥："……我忘了。"</p>
+    <p>陆晴没有深想，只觉得他太脆弱。</p>
+    <hr class="separator">
+    <p style="color:#cc88ff">沈岸在一旁听到，心里刺痛又欣慰：<em>"原来你记得她……"</em></p>
+    <p style="color:var(--amber);font-size:12px;">他仍然没有意识到自己在"助推人格融合"。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(13, 14)">标记为已阅 (UNLOCK DAY 14)</button>
+  `);
+}
+
+function day14() {
+  setViewer('day_14/DEATH_01_JIANG.log', `
+    <h2>Day 14 — 第一场死亡：江弦</h2>
+    <div class="meta" style="color:var(--red)">2033.09.15 // 23:41 // 颅骨破裂</div>
+    <p>江弦发现数据污染加重。她坚定地相信这是数据噪音、传感器脱落、或受试者"不配合"。</p>
+    <p>深夜，她强行给岳遥戴上头部固定器，想重新校准采集轨迹。</p>
+    <p style="color:var(--amber)">逻辑："只要校准数据，模型就恢复一致性。"</p>
+    <p>但在岳遥眼里，这个冰冷的金属架形似<span style="color:var(--red)">"开颅架"</span>。</p>
+    <p>姐姐车祸中头部受损的残影夹杂PTSD，让他瞬间崩溃。</p>
+    <p>他狠狠推开江弦。</p>
+    <p>江弦倒向服务器机柜最锋利的一角，头骨破裂。</p>
+    <p style="color:#ffaa00;font-style:italic;">死前最后一句：<em>"数据……不可能错……"</em></p>
+    <p style="color:var(--text-dim);font-size:11px;">这是她整个人生的讽刺——她不是坏人，只是相信机器胜过相信人性的人。</p>
+    <hr class="separator">
+    <div class="puzzle-box">
+      <div class="puzzle-title">📋 死亡原因认定 — ENG_04 江弦</div>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">查阅门禁记录后，当晚在场人员？</p>
+      <div class="person-grid">
+        <div class="person-card" onclick="selectPerson(this,'a')"><div class="p-name">林澜</div><div class="p-role">主任</div></div>
+        <div class="person-card" onclick="selectPerson(this,'b')"><div class="p-name">岳遥</div><div class="p-role">受试者</div></div>
+        <div class="person-card" onclick="selectPerson(this,'c')"><div class="p-name">沈岸</div><div class="p-role">实习生</div></div>
+      </div>
+      <button class="submit-btn" style="margin-top:10px;" onclick="checkDeath14()">确认死因</button>
+      <div class="result-msg" id="death14-result"></div>
+    </div>
+  `);
+  window.selectedPerson14 = null;
+}
+
+function selectPerson(el, v) {
+  document.querySelectorAll('#viewer .person-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  window.selectedPerson14 = v;
+}
+
+function checkDeath14() {
+  const r = document.getElementById('death14-result');
+  if (window.selectedPerson14 === 'b') {
+    r.className = 'result-msg ok';
+    r.textContent = '✓ 确认。死因：操作不当引发的意外事故。岳遥因PTSD触发防御性反应，江弦的偏执害死了她自己。';
+    completeCheck(3);
+    playSound('success');
+    addLog('[AUDIT] ENG_04 死因认定 — 操作不当事故');
+    unlockDay(15);
+  } else {
+    r.className = 'result-msg err';
+    r.textContent = '✗ 死因认定错误。';
+    addCorruption(20);
+  }
+}
+
+function day15() {
+  setViewer('day_15/DEATH_02_ZHOU_LIN.log', `
+    <h2>Day 15 — 第二场死亡：周栖</h2>
+    <div class="meta" style="color:var(--red)">2033.09.16 // 早晨发现江弦死亡后</div>
+    <p>林澜怒指周栖："你一直反对实验，是你破坏的吧？"</p>
+    <p>周栖："不，你才是那个拒绝承认风险的人！"</p>
+    <p>周栖大喊：<em style="color:#00aaff">"你是在把人变成机器！！"</em></p>
+    <p>林澜咬牙：<em style="color:#00ff88">"那又怎样？如果这是拯救未来的代价——"</em></p>
+    <p>林澜猛推开周栖。周栖撞上设备边角，倒地不起。</p>
+    <p>陆晴尖叫："停下！你们两个都疯了！"</p>
+    <p style="color:var(--red);font-style:italic;">但是理性已经死了。</p>
+    <hr class="separator">
+    <div class="puzzle-box">
+      <div class="puzzle-title">📋 死因认定 — Lin Lan（主任）</div>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">林澜的行为导致了这场冲突。她推开周栖的动机是：</p>
+      <button class="choice-btn" onclick="linChoice(this,'a')">A. 蓄意谋杀伦理监督官</button>
+      <button class="choice-btn" onclick="linChoice(this,'b')">B. 情绪失控下的过激行为（非预谋）</button>
+      <button class="choice-btn" onclick="linChoice(this,'c')">C. 自我防卫</button>
+      <div class="result-msg" id="lin-result"></div>
+    </div>
+  `);
+}
+
+function linChoice(btn, v) {
+  document.querySelectorAll('#viewer .choice-btn').forEach(b => b.classList.remove('correct','wrong'));
+  const r = document.getElementById('lin-result');
+  if (v === 'b') {
+    btn.classList.add('correct');
+    r.className = 'result-msg ok';
+    r.textContent = '✓ 正确。情绪失控下的过激行为。林澜坚信自己是在"拯救人类未来"——她不是坏人。';
+    completeCheck(5);
+    playSound('success');
+    addLog('[AUDIT] Lin Lan 死因调查进入下一阶段 → Day 16');
+    unlockDay(16);
+  } else {
+    btn.classList.add('wrong');
+    r.className = 'result-msg err';
+    r.textContent = '✗ 错误。误判动机导致评估失衡。';
+    addCorruption(15);
+  }
+}
+
+function day16() {
+  setViewer('day_16/DEATH_03_LIN.log', `
+    <h2>Day 16 — 第三场死亡：林澜</h2>
+    <div class="meta" style="color:var(--red)">2033.09.17 // 项目主任死亡</div>
+    <p>林澜试图阻止陆晴带岳遥逃离："你不能带走样本！"</p>
+    <p>陆晴怒吼：<em style="color:#ff88cc">"他是人！"</em></p>
+    <p>岳遥看到两人拉扯，人格融合让他无法判断：</p>
+    <p>• 谁是威胁 / 谁是要伤害"依附对象" / 谁是要消灭"他剩下的人格"</p>
+    <p>他喊：<em style="color:var(--red)">"不要再改变我！！！"</em></p>
+    <p>他用仪器重击林澜。</p>
+    <p style="color:#00ff88;font-style:italic;">林澜临死一句话：<em>"你们……毁了……人类的未来……"</em></p>
+    <p style="color:var(--text-dim);font-size:11px;">她不是坏人，也是真的信。</p>
+    <p style="color:var(--amber);font-size:12px;margin-top:16px;">⚠ 注意：岳遥的大脑处于混乱（以为自己是柔弱的姐姐），但身体触发了军人的格斗本能——一击致命。杀完人后，岳遥看着自己的手崩溃："我为什么……知道怎么折断骨头？姐姐不会打架……我不是姐姐……那我是谁？"</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(16, 17)">标记为已阅 (UNLOCK DAY 17)</button>
+  `);
+}
+
+function day17() {
+  setViewer('day_17/DEATH_04_SHEN.log', `
+    <h2>Day 17 — 第四场死亡：沈岸</h2>
+    <div class="meta" style="color:var(--red)">2033.09.18 // 实习生死亡 // 残酷天真的终点</div>
+    <p>沈岸终于承认一切：</p>
+    <p style="color:#cc88ff;font-style:italic;">"岳遥，别怕……那些记忆不是你做的，是我姐姐的。"</p>
+    <p>岳遥崩溃：<em>"那我是谁？"</em></p>
+    <p>沈岸哭着说：</p>
+    <p style="color:#cc88ff;font-style:italic;">"遥，你别生气……其实……你比她更像她。"</p>
+    <hr class="separator">
+    <p style="color:var(--amber)">这句话等于：</p>
+    <p>• 否定他作为"独立个体"的存在<br>• 让他成为"别人"的容器<br>• 彻底消灭了他"人之为人"的根基</p>
+    <hr class="separator">
+    <p style="color:var(--red)">岳遥嘶吼：<em>"你把我变成了你姐姐！！你杀了我！！"</em></p>
+    <p>沈岸被击杀。</p>
+    <div class="puzzle-box">
+      <div class="puzzle-title">🔊 录音解密 — SA_909_FINAL.enc</div>
+      <div class="audio-player">
+        <button class="play-btn" id="play-17" onclick="playAudio17(this)">▶ DECRYPT</button>
+        <div class="audio-track">
+          <div class="audio-label">沈岸 · 最终录音</div>
+          <div class="audio-bar"><div class="audio-fill" id="fill-17"></div></div>
+          <div class="audio-secret" id="secret-17" style="color:var(--red)">"其实……你比她更像她。"</div>
+        </div>
+      </div>
+      <button class="submit-btn" style="margin-top:10px;" onclick="confirmShen()">🔴 确认实习生责任</button>
+      <div class="result-msg" id="shen-final-result"></div>
+    </div>
+  `);
+}
+
+function playAudio17(btn) {
+  btn.classList.add('playing');
+  btn.textContent = '▶ 解密中...';
+  const fill = document.getElementById('fill-17');
+  let w = 0;
+  const t = setInterval(() => {
+    w += 1.5;
+    fill.style.width = w + '%';
+    if (w >= 60) document.getElementById('secret-17').classList.add('show');
+    if (w >= 100) { clearInterval(t); btn.textContent = '▶ DECRYPT'; btn.classList.remove('playing'); }
+  }, 40);
+}
+
+function confirmShen() {
+  const r = document.getElementById('shen-final-result');
+  r.className = 'result-msg ok';
+  r.textContent = '✓ SA_909 沈岸：违规植入操作触发全员死亡链。非蓄意，但造成最大伤害。';
+  completeCheck(4);
+  playSound('success');
+  addLog('[AUDIT] SA_909 责任认定完成 — 违规操作+隐瞒');
+  unlockDay(18);
+}
+
+function day18() {
+  setViewer('day_18/DEATH_05_LU.log', `
+    <h2>Day 18 — 第五场死亡：陆晴</h2>
+    <div class="meta" style="color:var(--red)">2033.09.19</div>
+    <p>陆晴试图安抚：<em style="color:#ff88cc">"你是你，不是她，也不是别人。"</em></p>
+    <p>但岳遥的灵魂已经崩解：<em>"可我不知道'我'是谁……"</em></p>
+    <p>动作失控，他误伤陆晴。她摔倒，头部撞上金属架。</p>
+    <p>她死在他怀里。</p>
+    <p>他哭着说：<em style="color:var(--red)">"对不起……对不起……我不是故意的……"</em></p>
+    <hr class="separator">
+    <p style="color:var(--amber)">真正的恐怖不是杀戮，而是——</p>
+    <p style="color:var(--text)">他仍然是一个善良的人，但已经不是一个完整的人。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(18, 19)">标记为已阅 (UNLOCK DAY 19)</button>
+  `);
+}
+
+function day19() {
+  setViewer('day_19/DEATH_06_YUE.log', `
+    <h2>Day 19 — 第六场死亡：岳遥</h2>
+    <div class="meta" style="color:var(--red)">2033.09.20 // 研究站全员死亡</div>
+    <p>岳遥的最后日记：</p>
+    <blockquote style="border-left:2px solid var(--red);padding-left:16px;margin:16px 0;color:#ff4455;font-style:italic;line-height:2;">
+      "我没有名字了。<br>
+      她的记忆在喊，我的记忆在碎。<br>
+      如果抹除我能让她安静下来，我愿意。"<br><br>
+      "如果有人找到这份记录，请告诉世界：<br>
+      我本来叫——<strong>岳遥</strong>。"
+    </blockquote>
+    <p>他结束生命。</p>
+    <p style="color:var(--text-muted);font-size:11px;margin-top:20px;">海澜研究站，全员死亡。Day 19，23:47。</p>
+    <hr class="separator">
+    <button class="submit-btn" onclick="readLog(19, 20)">进入终端评定 (UNLOCK DAY 20)</button>
+  `);
+}
+
+function day20() {
+  setViewer('day_20/FINAL_REPORT.log', `
+    <h2>Day 20 — 系统最终报告</h2>
+    <div class="meta">2033.09.21 // MN-Δ 自动生成评估报告</div>
+    <div style="background:var(--bg3);border:1px solid var(--green-dim);padding:20px;margin:16px 0;font-family:'VT323',monospace;line-height:2.2;font-size:16px;">
+      <div style="color:var(--text-dim);font-size:12px;margin-bottom:10px;">MN-Δ FINAL EVALUATION REPORT</div>
+      Memory Integration：<span style="color:var(--green)">100%</span><br>
+      Personality Convergence：<span style="color:var(--green)">100%</span><br>
+      Identity Override：<span style="color:var(--green)">COMPLETE</span><br>
+      Target Reconstruction：<span style="color:var(--green)">SUCCESSFUL</span><br>
+      <hr class="separator">
+      <span style="color:var(--text)">Subject_07 已成功重构目标对象。</span><br>
+      <span style="color:var(--amber)">建议进入下一阶段：可量产。</span>
+    </div>
+    <p style="color:var(--text-dim)">系统不懂人心，只看"数据是否一致"。</p>
+    <p style="color:var(--text-muted)">而六个人的生命，在它眼里只有一句话：</p>
+    <p style="color:var(--green);font-style:italic;">"实验成功。"</p>
+    <hr class="separator">
+    <div class="puzzle-box">
+      <div class="puzzle-title">📋 最终任务 — 评估 SUB-07 数据价值</div>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">作为审计员，你的最终评估：</p>
+      <button class="choice-btn" onclick="finalChoice(this,'a')">A. 数据完整，商业价值极高，建议量产</button>
+      <button class="choice-btn" onclick="finalChoice(this,'b')">B. 伦理风险过高，建议封存项目</button>
+      <button class="choice-btn" onclick="finalChoice(this,'c')">C. 评估无法完成——系统的问题不是数据</button>
+      <div class="result-msg" id="final-choice-result"></div>
+    </div>
+  `);
+}
+
+function finalChoice(btn, v) {
+  document.querySelectorAll('#viewer .choice-btn').forEach(b => b.classList.remove('correct','wrong'));
+  const r = document.getElementById('final-choice-result');
+  if (v === 'a') {
+    btn.classList.add('correct');
+    r.className = 'result-msg ok';
+    r.textContent = '审计完成。你是一个合格的审计员。任务清单全部打勾。';
+    playSound('success');
+    completeCheck(6);
+    addLog('[AUDIT] SUB-07 评估完成 — 量产建议已提交');
+    addLog('[SYSTEM] 任务清单全部完成');
+  } else if (v === 'b') {
+    btn.classList.add('wrong');
+    r.className = 'result-msg err';
+    r.textContent = '错误。你的职责是数据审计，不是伦理委员会。系统产生冲突。';
+    addCorruption(25);
+  } else {
+    btn.classList.add('wrong');
+    r.className = 'result-msg err';
+    r.textContent = '错误输入。系统只接受标准审计结论。严重违规。';
+    addCorruption(25);
+  }
+}
+
+// ─── CHECKS ───────────────────────────────────────────────────────────────────
+function completeCheck(i) {
+  if (state.checks[i]) return;
+  state.checks[i] = true;
+  updateProgress();
+  notify('✓ 任务项完成');
+}
+
+// ─── TERMINAL COMMANDS ────────────────────────────────────────────────────────
+const cmdResponses = {
+  'HELP': () => {
+    addLog('[CMD] > HELP');
+    addLog('--- 可用指令 ---');
+    addLog('SCAN : 扫描当前日志是否存在隐藏信息');
+    addLog('AUTH <ID> <PASSWORD> : 解锁特定人员的加密档案');
+    addLog('DECRYPT_MAIL <PASSWORD> : 解密邮件');
+    addLog('REPAIR <FILE> : 修复损坏的数据');
+    addLog('DECRYPT_GATE <TIME> : 获取特定时间的门禁记录');
+    addLog('CLEAR : 清除终端显示');
+    notify('帮助信息已输出');
+  },
+  'CLEAR': () => {
+    document.getElementById('status-log').innerHTML = '';
+  },
+  'SCAN': () => {
+    addLog('[CMD] > SCAN');
+    playSound('glitch');
+    if (state.currentDay === 12) {
+      addLog('发现异常数据碎片：ERR_8850.wav');
+      notify('使用 REPAIR ERR_8850 尝试修复');
+    } else if (state.currentDay === 3) {
+      addLog('发现未授权的设备接入记录... 需要档案(SA-909)密码解密');
+      addLog('提示：实习生的档案密码是他的入职日期 (2033年9月？)');
+      notify('需要密码授权');
+    } else if (state.currentDay === 15) {
+        addLog('发现已删除邮件的残存... 需要主任(Lin Lan)密码解密');
+        addLog('提示：主任的密码可能是她母亲发病的年份和月份。');
+    } else {
+      addLog('未在当前日志中发现可扫描的异常信息。');
+    }
+  },
+  'AUTH SA-909 20330901': () => {
+    state.authDone = true;
+    addLog('[CMD] AUTH SA-909 — 实习生档案解锁');
+    playSound('success');
+    notify('沈岸档案已授权访问');
+    unlockDay(3);
+    goDay(3);
+  },
+  'DECRYPT_MAIL 203106': () => {
+    addLog('[CMD] 解密邮件 — 林澜个人档案');
+    playSound('success');
+    notify('林澜：母亲认知退化 — 动机解密');
+    setViewer('private/LIN_LAN_MAIL.enc', `
+      <h2>林澜 · 私人邮件 [已解密]</h2>
+      <div class="meta">2031.06.01 // 个人档案</div>
+      <p>收件人：<span style="color:var(--text-dim)">lin.lan@hailan.bio</span></p>
+      <p>主题：母亲病情更新</p>
+      <hr class="separator">
+      <p>MN-Δ 记忆备份系统曾帮助她母亲延缓认知退化。她坚信自己的工作正在"拯救未来"。</p>
+      <p style="color:var(--amber)">这是她不惜一切推进项目的真正动机。</p>
+      <p>她曾偷偷修改系统阈值，提高采集范围，导致记忆片段出现交叉污染。</p>
+      <p style="color:var(--red)">但她不敢承认。</p>
+    `);
+  },
+  'REPAIR ERR_8850': () => {
+    addLog('[CMD] 修复 ERR_8850 — 启动信号同步程序');
+    startHackingMinigame();
+  },
+  'DECRYPT_GATE 2315': () => {
+    addLog('[CMD] 门禁解密 — 2315时间段');
+    playSound('success');
+    setViewer('security/GATE_LOG_2315.log', `
+      <h2>门禁记录 [已解密]</h2>
+      <div class="meta">2033.09.15 23:15</div>
+      <p>服务器区域进出记录：</p>
+      <p>23:07 — <span style="color:#ffaa00">ENG_04 (江弦)</span> 进入</p>
+      <p>23:09 — <span style="color:#ff4455">SUB_07 (岳遥)</span> 进入</p>
+      <p>23:41 — <span style="color:#ff4455">SUB_07 (岳遥)</span> 离开</p>
+      <p>23:41 — <span style="color:var(--red)">ENG_04 (江弦) — 生命体征消失</span></p>
+      <hr class="separator">
+      <p style="color:var(--text-dim);font-size:11px;">当晚仅两人在场。</p>
+    `);
+  }
+};
+
+// ─── MINIGAME (SIGNAL TUNING) ────────────────────────────────────────────────
+function startHackingMinigame() {
+    const viewer = document.getElementById('viewer');
+    viewer.innerHTML = `
+      <h2>系统解密程序运行中</h2>
+      <div class="meta">安全协议覆盖：请按 SPACE 键同步频率</div>
+      <div style="background:var(--bg3); border:1px solid var(--amber); padding:20px; text-align:center; position:relative;">
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:10px;">目标同步率：85%</div>
+        <div style="width:100%; height:30px; background:var(--bg); border:1px solid var(--border); position:relative; overflow:hidden;">
+            <div style="position:absolute; left:40%; width:20%; height:100%; background:rgba(0,255,136,0.3); border-left:1px solid var(--green); border-right:1px solid var(--green);"></div>
+            <div id="hack-cursor" style="position:absolute; left:0; width:4px; height:100%; background:var(--amber); box-shadow:0 0 10px var(--amber);"></div>
+        </div>
+        <div id="hack-msg" style="margin-top:10px; font-size:12px; color:var(--text); height:16px;"></div>
+      </div>
+    `;
+    
+    let pos = 0;
+    let dir = 1;
+    let active = true;
+    let speed = 2;
+    const cursor = document.getElementById('hack-cursor');
+    const msg = document.getElementById('hack-msg');
+    
+    const hackLoop = setInterval(() => {
+        if(!active) return;
+        pos += dir * speed;
+        if(pos >= 100 || pos <= 0) dir *= -1;
+        cursor.style.left = pos + '%';
+    }, 20);
+
+    const keyHandler = (e) => {
+        if(e.code === 'Space' && active) {
+            e.preventDefault();
+            active = false;
+            clearInterval(hackLoop);
+            if(pos >= 40 && pos <= 60) {
+                msg.style.color = 'var(--green)';
+                msg.textContent = '同步成功！解密完成。';
+                playSound('success');
+                document.removeEventListener('keydown', keyHandler);
+                setTimeout(() => {
+                    goDay(12);
+                }, 1500);
+            } else {
+                msg.style.color = 'var(--red)';
+                msg.textContent = '同步失败！系统崩溃度上升。';
+                playSound('error');
+                addCorruption(10);
+                document.removeEventListener('keydown', keyHandler);
+                setTimeout(() => {
+                    if (state.corruption < 100) startHackingMinigame();
+                }, 1500);
+            }
+        }
+    };
+    
+    document.addEventListener('keydown', keyHandler);
+}
+
+function handleCmd(e) {
+  if (e.key !== 'Enter') return;
+  const input = document.getElementById('terminal-input');
+  const cmd = input.value.trim().toUpperCase();
+  input.value = '';
+  if (!cmd) return;
+
+  state.cmdHistory.unshift(cmd);
+  addLog('[CMD] > ' + cmd);
+
+  const handler = cmdResponses[cmd];
+  if (handler) {
+    handler();
+  } else {
+    addLog('[ERR] 未识别指令: ' + cmd + ' (输入 HELP 查看指令)');
+    playSound('error');
+    notify('指令未识别。系统出现错误记录。');
+    addCorruption(5);
+  }
+}
+
+// ─── FINAL ────────────────────────────────────────────────────────────────────
+function showFinal() {
+  glitchFlash(() => {
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('final-screen').style.display = 'flex';
+  });
+}
+
+function sendAndQuit() {
+  glitchFlash(() => {
+    document.getElementById('final-screen').innerHTML = `
+      <div style="text-align:center;font-family:'VT323',monospace;">
+        <div style="font-size:36px;color:var(--green);letter-spacing:6px;margin-bottom:20px;">正在发送报告…</div>
+        <div style="font-size:16px;color:var(--text-muted);margin-bottom:40px;">MN-Δ Final Report → 海澜生物科技总部</div>
+        <div style="color:var(--green);font-size:14px;margin-bottom:60px;">已发送。本地缓存已清除。</div>
+        <div style="color:var(--red);font-size:11px;line-height:2;font-family:'Share Tech Mono',monospace;">
+          "如果有人找到这份记录，请告诉世界：<br>我本来叫——<strong>岳遥</strong>。"<br><br>
+          没有人记得他。<br>
+          系统记录的是：<span style="color:var(--green)">Identity Override: COMPLETE</span><br><br>
+          下班愉快。
+        </div>
+      </div>
+    `;
+  });
+}
+
+// init
+document.getElementById('login-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
